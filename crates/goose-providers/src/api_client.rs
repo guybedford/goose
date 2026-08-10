@@ -16,6 +16,70 @@ use std::time::Duration;
 
 const DEFAULT_PROVIDER_TIMEOUT_SECS: u64 = 600;
 
+/// Emscripten-only TLS overrides for hosts whose egress is TLS-intercepted
+/// (e.g. WARP's Gateway CA in local dev): extra trusted roots, or disabling
+/// verification entirely. Set before constructing an `ApiClient`.
+#[cfg(target_os = "emscripten")]
+mod tls_override {
+    use std::cell::{Cell, RefCell};
+
+    thread_local! {
+        pub(super) static INSECURE: Cell<bool> = const { Cell::new(false) };
+        pub(super) static EXTRA_ROOTS_PEM: RefCell<Option<String>> = const { RefCell::new(None) };
+    }
+}
+
+/// Dev-only: skip TLS certificate verification on all subsequently built
+/// clients.
+#[cfg(target_os = "emscripten")]
+pub fn set_insecure_tls(insecure: bool) {
+    tls_override::INSECURE.with(|c| c.set(insecure));
+}
+
+/// Trust additional root CAs (PEM bundle) on all subsequently built clients.
+#[cfg(target_os = "emscripten")]
+pub fn set_extra_root_ca_pem(pem: String) {
+    tls_override::EXTRA_ROOTS_PEM.with(|c| *c.borrow_mut() = Some(pem));
+}
+
+#[cfg(target_os = "emscripten")]
+fn apply_emscripten_overrides(
+    mut client_builder: reqwest::ClientBuilder,
+) -> Result<reqwest::ClientBuilder> {
+    client_builder = client_builder.dns_resolver(async_dns::AsyncDns);
+    if tls_override::INSECURE.with(|c| c.get()) {
+        client_builder = client_builder.danger_accept_invalid_certs(true);
+    }
+    let pem = tls_override::EXTRA_ROOTS_PEM.with(|c| c.borrow().clone());
+    if let Some(pem) = pem {
+        for cert in reqwest::Certificate::from_pem_bundle(pem.as_bytes())? {
+            client_builder = client_builder.add_root_certificate(cert);
+        }
+    }
+    Ok(client_builder)
+}
+
+/// On emscripten the default `GaiResolver` runs `getaddrinfo` via
+/// `spawn_blocking`, which needs OS threads the target doesn't have; resolve
+/// through tokio's async DNS on the reactor instead.
+#[cfg(target_os = "emscripten")]
+mod async_dns {
+    use reqwest::dns::{Addrs, Name, Resolve, Resolving};
+
+    pub(super) struct AsyncDns;
+
+    impl Resolve for AsyncDns {
+        fn resolve(&self, name: Name) -> Resolving {
+            Box::pin(async move {
+                let addrs = tokio::net::lookup_host((name.as_str(), 0))
+                    .await?
+                    .collect::<Vec<_>>();
+                Ok(Box::new(addrs.into_iter()) as Addrs)
+            })
+        }
+    }
+}
+
 pub type RequestBuilderDecorator =
     Arc<dyn Fn(reqwest::RequestBuilder) -> Result<reqwest::RequestBuilder> + Send + Sync>;
 
@@ -253,6 +317,11 @@ impl ApiClient {
     ) -> Result<Self> {
         let mut client_builder = Client::builder().timeout(timeout);
 
+        #[cfg(target_os = "emscripten")]
+        {
+            client_builder = apply_emscripten_overrides(client_builder)?;
+        }
+
         if let Some(ref config) = tls_config {
             client_builder = Self::configure_tls(client_builder, config)?;
         }
@@ -279,6 +348,11 @@ impl ApiClient {
         let mut client_builder = Client::builder()
             .timeout(self.timeout)
             .default_headers(self.default_headers.clone());
+
+        #[cfg(target_os = "emscripten")]
+        {
+            client_builder = apply_emscripten_overrides(client_builder)?;
+        }
 
         // Configure TLS if needed
         if let Some(ref tls_config) = self.tls_config {
