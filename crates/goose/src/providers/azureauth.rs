@@ -136,7 +136,7 @@ impl AzureAuth {
         }
 
         let az = if cfg!(windows) { "az.cmd" } else { "az" };
-        let output = tokio::process::Command::new(az)
+        let output = crate::subprocess::Command::new(az)
             .args([
                 "account",
                 "get-access-token",

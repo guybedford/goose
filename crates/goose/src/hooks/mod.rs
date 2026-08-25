@@ -34,7 +34,7 @@ use regex::Regex;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use tokio::io::AsyncWriteExt;
-use tokio::process::Command;
+use crate::subprocess::Command;
 use tracing::{debug, info, warn};
 
 use crate::plugins::discovery::{discover_enabled_plugins, DiscoveredPlugin};

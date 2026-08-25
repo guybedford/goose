@@ -85,7 +85,6 @@ workspace = true
 lru = { workspace = true }
 rmcp = { workspace = true, features = [
     "client",
-    "transport-child-process",
     "transport-streamable-http-client",
     "transport-streamable-http-client-reqwest",
     "transport-streamable-http-client-unix-socket",
@@ -97,7 +96,7 @@ thiserror = { workspace = true }
 futures = { workspace = true }
 dirs = { workspace = true }
 reqwest = { workspace = true, features = ["json", "cookies", "gzip", "brotli", "deflate", "zstd", "charset", "http2", "stream", "blocking", "multipart", "system-proxy"] }
-tokio = { workspace = true, features = ["rt-multi-thread", "macros", "sync", "time", "fs", "process", "net", "signal", "io-std", "io-util"] }
+tokio = { workspace = true, features = ["rt-multi-thread", "macros", "sync", "time", "fs", "net", "signal", "io-std", "io-util"] }
 serde = { workspace = true }
 serde_json = { workspace = true }
 serde_path_to_error = { version = "0.1.8", default-features = false }
@@ -209,7 +208,7 @@ shell-words = { workspace = true }
 goose-acp-macros = { path = "../goose-acp-macros", default-features = false }
 tower-http = { workspace = true, features = ["cors"] }
 tracing-appender = { workspace = true }
-process-wrap = { version = "9", default-features = false, features = ["std"] }
+process-wrap = { version = "9", default-features = false, features = ["std", "process-session"] }
 nostr = { version = "0.44", default-features = false, features = ["nip44", "std"], optional = true }
 nostr-sdk = { version = "0.44", default-features = false, features = ["nip44"], optional = true }
 rustls = { workspace = true, optional = true }
@@ -249,6 +248,13 @@ keyring = { workspace = true, features = ["apple-native"], optional = true }
 [target.'cfg(target_os = "linux")'.dependencies]
 keyring = { workspace = true, features = ["sync-secret-service"], optional = true }
 libc = { version = "0.2.182", default-features = false, features = ["std"] }
+
+# emscripten has no process spawning: `tokio::process` and rmcp's child
+# process transport only exist off-emscripten (`crate::subprocess` provides
+# the portable `Command` surface).
+[target.'cfg(not(target_os = "emscripten"))'.dependencies]
+tokio = { workspace = true, features = ["process"] }
+rmcp = { workspace = true, features = ["transport-child-process"] }
 
 [dev-dependencies]
 serial_test = { workspace = true }

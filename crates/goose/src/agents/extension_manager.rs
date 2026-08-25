@@ -9,20 +9,22 @@ use rmcp::service::{ClientInitializeError, ServiceError};
 use rmcp::transport::streamable_http_client::{
     StreamableHttpClientTransportConfig, StreamableHttpError,
 };
-use rmcp::transport::{
-    ConfigureCommandExt, DynamicTransportError, StreamableHttpClientTransport, TokioChildProcess,
-};
+#[cfg(not(target_os = "emscripten"))]
+use rmcp::transport::TokioChildProcess;
+use rmcp::transport::{DynamicTransportError, StreamableHttpClientTransport};
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::pin::Pin;
+#[cfg(not(target_os = "emscripten"))]
 use std::process::Stdio;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 use std::task::{Context, Poll};
 use std::time::Duration;
 use tempfile::{tempdir, TempDir};
+#[cfg(not(target_os = "emscripten"))]
 use tokio::io::AsyncReadExt;
-use tokio::process::Command;
+use crate::subprocess::Command;
 use tokio::sync::Mutex;
 use tokio_stream::wrappers::ReceiverStream;
 use tokio_util::sync::CancellationToken;
@@ -36,7 +38,9 @@ use super::extension::{
 use super::tool_execution::{ToolCallContext, ToolCallResult};
 use super::types::SharedProvider;
 use crate::action_required_manager::ActionRequiredManager;
-use crate::agents::extension::{Envs, ProcessExit};
+#[cfg(not(target_os = "emscripten"))]
+use crate::agents::extension::ProcessExit;
+use crate::agents::extension::Envs;
 use crate::agents::extension_malware_check;
 use crate::agents::mcp_client::{
     GooseMcpClientCapabilities, GooseMcpHostInfo, McpClient, McpClientTrait,
@@ -47,6 +51,8 @@ use crate::config::search_path::SearchPaths;
 use crate::config::{get_all_extensions, Config};
 use crate::oauth::{oauth_flow, GooseCredentialStore};
 use crate::prompt_template;
+use crate::subprocess::CommandConfigureExt;
+#[cfg(not(target_os = "emscripten"))]
 use crate::subprocess::configure_subprocess;
 use rmcp::model::{
     CallToolRequestParams, CallToolResult, Content, ErrorCode, ErrorData, GetPromptResult, Meta,
@@ -372,6 +378,22 @@ struct ResolvedTool {
     resource_uri: Option<String>,
 }
 
+#[cfg(target_os = "emscripten")]
+async fn child_process_client(
+    _command: Command,
+    _timeout: &Option<u64>,
+    _provider: SharedProvider,
+    _working_dir: &PathBuf,
+    _docker_container: Option<String>,
+    _client_name: String,
+    _capabilities: GooseMcpClientCapabilities,
+) -> ExtensionResult<McpClient> {
+    Err(ExtensionError::SetupError(
+        "child process extensions are not supported on this platform".to_owned(),
+    ))
+}
+
+#[cfg(not(target_os = "emscripten"))]
 async fn child_process_client(
     mut command: Command,
     timeout: &Option<u64>,

@@ -27,7 +27,7 @@ use std::sync::{
 };
 use std::thread::JoinHandle;
 use tokio::io::AsyncReadExt;
-use tokio::process::{Child, Command};
+use crate::subprocess::{Child, Command};
 use tokio::sync::{mpsc, oneshot, Mutex as TokioMutex};
 use tokio_util::compat::{TokioAsyncReadCompatExt as _, TokioAsyncWriteCompatExt as _};
 
@@ -969,7 +969,7 @@ impl AcpClientLoop {
 /// Lines longer than `MAX_LINE_LEN` are flushed in chunks so a child that
 /// emits unbounded output without newlines (e.g. carriage-return progress
 /// bars or binary data) cannot cause unbounded memory growth.
-async fn forward_child_stderr(mut stderr: tokio::process::ChildStderr) {
+async fn forward_child_stderr(mut stderr: crate::subprocess::ChildStderr) {
     const MAX_LINE_LEN: usize = 8192;
     const READ_CHUNK: usize = 1024;
 

@@ -5,7 +5,7 @@ use std::path::PathBuf;
 use std::process::Stdio;
 use std::sync::{Arc, OnceLock};
 use tokio::io::{AsyncBufReadExt, AsyncReadExt, BufReader};
-use tokio::process::Command;
+use crate::subprocess::Command;
 
 use super::base::{
     stream_from_single_message, MessageStream, Provider, ProviderDef, ProviderMetadata,
@@ -125,8 +125,8 @@ impl GeminiCliProvider {
         model_name: &str,
     ) -> Result<
         (
-            tokio::process::Child,
-            BufReader<tokio::process::ChildStdout>,
+            crate::subprocess::Child,
+            BufReader<crate::subprocess::ChildStdout>,
         ),
         ProviderError,
     > {

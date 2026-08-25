@@ -2,7 +2,7 @@ use anyhow::Result;
 use std::process::Stdio;
 use std::sync::Arc;
 use std::time::Duration;
-use tokio::process::Command;
+use crate::subprocess::Command;
 use tokio::sync::Mutex;
 use tracing::{debug, info, warn};
 

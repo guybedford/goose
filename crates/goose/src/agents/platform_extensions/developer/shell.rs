@@ -34,8 +34,8 @@ pub(crate) fn is_flatpak() -> bool {
 const FLATPAK_HOST_ARGS: [&str; 2] = ["--host", "--watch-bus"];
 
 #[cfg(not(windows))]
-pub(crate) fn flatpak_spawn_command() -> tokio::process::Command {
-    let mut command = tokio::process::Command::new("flatpak-spawn");
+pub(crate) fn flatpak_spawn_command() -> crate::subprocess::Command {
+    let mut command = crate::subprocess::Command::new("flatpak-spawn");
     command.args(FLATPAK_HOST_ARGS);
     command
 }
@@ -600,12 +600,12 @@ fn build_shell_command(
     command_line: &str,
     working_dir: Option<&std::path::Path>,
     login_path: Option<&str>,
-) -> tokio::process::Command {
+) -> crate::subprocess::Command {
     #[cfg(windows)]
     let mut command = {
         let shell = windows_shell();
         let shell_stem = shell_basename(&shell);
-        let mut command = tokio::process::Command::new(&shell);
+        let mut command = crate::subprocess::Command::new(&shell);
         match shell_stem.as_str() {
             "pwsh" | "powershell" => {
                 command.args(["-NoProfile", "-NonInteractive", "-Command", command_line]);
@@ -644,7 +644,7 @@ fn build_shell_command(
                 .args(unix_shell_command_args(command_line));
             command
         } else {
-            let mut command = tokio::process::Command::new(shell);
+            let mut command = crate::subprocess::Command::new(shell);
             command.args(unix_shell_command_args(command_line));
             if let Some(path) = working_dir {
                 command.current_dir(path);
@@ -688,8 +688,8 @@ fn split_lines(lines: &[(bool, String)]) -> (String, String, String) {
 
 /// Collect lines from stdout and stderr and send `(is_stderr, line)` tuples to `tx`.
 async fn collect_tagged_lines(
-    stdout: tokio::process::ChildStdout,
-    stderr: tokio::process::ChildStderr,
+    stdout: crate::subprocess::ChildStdout,
+    stderr: crate::subprocess::ChildStderr,
     tx: tokio::sync::mpsc::UnboundedSender<(bool, String)>,
 ) -> Result<(), std::io::Error> {
     let stdout_lines = SplitStream::new(BufReader::new(stdout).split(b'\n')).map(|l| (false, l));

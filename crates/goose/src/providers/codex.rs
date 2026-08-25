@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use tempfile::NamedTempFile;
 use tokio::io::{AsyncBufReadExt, BufReader};
-use tokio::process::Command;
+use crate::subprocess::Command;
 
 use super::base::{ConfigKey, MessageStream, Provider, ProviderDef, ProviderMetadata};
 use super::utils::filter_extensions_from_system_prompt;
@@ -1304,7 +1304,7 @@ mod tests {
     #[test_case(GooseMode::Approve, &[] as &[&str] ; "approve_no_flags")]
     #[test_case(GooseMode::Chat, &["--sandbox", "read-only"] ; "chat_read_only")]
     fn test_apply_permission_flags(mode: GooseMode, expected: &[&str]) {
-        let mut cmd = tokio::process::Command::new("codex");
+        let mut cmd = crate::subprocess::Command::new("codex");
         CodexProvider::apply_permission_flags(&mut cmd, mode).unwrap();
         let args: Vec<&str> = cmd
             .as_std()

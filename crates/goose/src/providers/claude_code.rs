@@ -14,7 +14,7 @@ use std::process::Stdio;
 use std::sync::Arc;
 use tempfile::NamedTempFile;
 use tokio::io::{AsyncBufRead, AsyncBufReadExt, AsyncWrite, AsyncWriteExt, BufReader};
-use tokio::process::Command;
+use crate::subprocess::Command;
 use tokio::sync::oneshot;
 
 use super::base::{
@@ -148,7 +148,7 @@ impl<T: Serialize> ControlResponse<T> {
 }
 
 struct CliProcess {
-    child: tokio::process::Child,
+    child: crate::subprocess::Child,
     stdin: Box<dyn tokio::io::AsyncWrite + Unpin + Send>,
     reader: BufReader<Box<dyn tokio::io::AsyncRead + Unpin + Send>>,
     #[allow(dead_code)]
@@ -1285,7 +1285,7 @@ mod tests {
     }
 
     fn make_test_process(canned_stdout: &str) -> (CliProcess, tokio::io::DuplexStream) {
-        let child = tokio::process::Command::new("true")
+        let child = crate::subprocess::Command::new("true")
             .spawn()
             .expect("failed to spawn `true`");
         let (stdin_writer, stdin_reader) = tokio::io::duplex(1024);
