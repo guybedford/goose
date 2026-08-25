@@ -1,0 +1,35 @@
+crates/goose/src/acp/provider.rs
+  s_6ad57968e2e6e8::t_4ef55b91a413f8 30,972
+crates/goose/src/agents/platform_extensions/developer/shell.rs
+  s_6ad57968e2e6e8::t_3f411fc5b233ca 37-38,603,608,647,691-692
+crates/goose/src/agents/retry.rs
+  s_6ad57968e2e6e8::t_9fb07fda146ed6 5
+crates/goose/src/hooks/mod.rs
+  s_6ad57968e2e6e8::t_b4da542bd15ca3 37
+crates/goose/src/providers/azureauth.rs
+  s_6ad57968e2e6e8::t_1d029a55192012 139
+crates/goose/src/providers/claude_code.rs
+  s_6ad57968e2e6e8::t_8a6ec4e551c4a2 17,151,1288
+crates/goose/src/providers/codex.rs
+  s_6ad57968e2e6e8::t_b87d0374d4d157 14,1307
+crates/goose/src/providers/cursor_agent.rs
+  s_6ad57968e2e6e8::t_c5560c54cf1032 8
+crates/goose/src/providers/gemini_cli.rs
+  s_6ad57968e2e6e8::t_31e8f1e30e394a 8,128-129
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.10",
+  "base_commit_sha": "9cccb35c815825d1058ed75f6714bedd1b57efc3",
+  "prompts": {},
+  "sessions": {
+    "s_6ad57968e2e6e8": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_fc62dfbb5ffe6zTFpw3jraSM28",
+        "model": "claude-fable-5"
+      },
+      "human_author": "Guy Bedford <guybedford@gmail.com>"
+    }
+  }
+}
