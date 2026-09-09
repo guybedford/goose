@@ -96,7 +96,7 @@ thiserror = { workspace = true }
 futures = { workspace = true }
 dirs = { workspace = true }
 reqwest = { workspace = true, features = ["json", "cookies", "gzip", "brotli", "deflate", "zstd", "charset", "http2", "stream", "blocking", "multipart", "system-proxy"] }
-tokio = { workspace = true, features = ["rt-multi-thread", "macros", "sync", "time", "fs", "net", "signal", "io-std", "io-util"] }
+tokio = { workspace = true, features = ["macros", "sync", "time", "fs", "net", "io-std", "io-util"] }
 serde = { workspace = true }
 serde_json = { workspace = true }
 serde_path_to_error = { version = "0.1.8", default-features = false }
@@ -249,11 +249,12 @@ keyring = { workspace = true, features = ["apple-native"], optional = true }
 keyring = { workspace = true, features = ["sync-secret-service"], optional = true }
 libc = { version = "0.2.182", default-features = false, features = ["std"] }
 
-# emscripten has no process spawning: `tokio::process` and rmcp's child
-# process transport only exist off-emscripten (`crate::subprocess` provides
-# the portable `Command` surface).
+# emscripten has no process spawning, signals or OS threads: `tokio::process`
+# and rmcp's child process transport only exist off-emscripten
+# (`crate::subprocess` provides the portable `Command` surface), and tokio's
+# `signal`/`rt-multi-thread` features are compile errors there.
 [target.'cfg(not(target_os = "emscripten"))'.dependencies]
-tokio = { workspace = true, features = ["process"] }
+tokio = { workspace = true, features = ["process", "signal", "rt-multi-thread"] }
 rmcp = { workspace = true, features = ["transport-child-process"] }
 
 [dev-dependencies]
