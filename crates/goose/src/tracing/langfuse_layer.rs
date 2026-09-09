@@ -141,10 +141,18 @@ impl BatchManager for LangfuseBatchManager {
         }));
     }
 
+    #[cfg(not(target_os = "emscripten"))]
     fn send(&mut self) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
         tokio::task::block_in_place(|| {
             tokio::runtime::Handle::current().block_on(self.send_async())
         })
+    }
+
+    // No `rt-multi-thread` on emscripten, so no `block_in_place`; a
+    // current-thread runtime cannot nest `block_on` either.
+    #[cfg(target_os = "emscripten")]
+    fn send(&mut self) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+        Err("langfuse batch send is unsupported on emscripten".into())
     }
 
     fn is_empty(&self) -> bool {
